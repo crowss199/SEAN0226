@@ -98,7 +98,7 @@
 </section>
 <section class="panel" id="orders-panel">
  <div class="list-head"><h2>賣貨便訂單匯入 <span id="order-count">（0 筆）</span></h2><div class="actions"><button class="light" id="export-orders" type="button">匯出訂單 CSV</button><button class="primary" id="clear-orders" type="button">清空訂單</button></div></div>
- <p class="hint">從賣貨便後台匯出訂單 Excel／CSV，再在下方選取檔案。系統會先辨識欄位並提供預覽，確認後才匯入。每筆訂單可開啟獨立訂單明細網頁，並顯示商品規格照片；匯出 CSV 也會附上該筆訂單網頁連結。</p>
+ <p class="hint">從賣貨便後台匯出訂單 Excel／CSV，再在下方選取檔案。系統會先辨識欄位並提供預覽，確認後才匯入。匯入時可指定商品規格欄位；每筆訂單明細頁及匯出 CSV 都會保留商品規格，並附上訂單網頁連結。</p>
  <label class="file-pick">選擇賣貨便訂單檔案<input type="file" id="order-file" accept=".xlsx,.xls,.csv" /></label>
  <div id="mapping-area" hidden>
   <h3>欄位確認</h3><p class="hint">若自動辨識不正確，請在下拉選單中指定對應欄位。</p>
@@ -107,7 +107,7 @@
   <div class="actions"><button class="primary" id="confirm-import" type="button">確認匯入訂單</button><button class="light" id="cancel-import" type="button">取消</button></div>
   <p id="order-import-status" class="status" aria-live="polite"></p>
  </div>
- <div class="table-wrap"><table id="orders-table"><thead><tr><th>訂單編號</th><th>訂購人</th><th>商品／明細</th><th>數量</th><th>金額</th><th>訂單日期</th><th>訂單頁</th></tr></thead><tbody id="orders-body"><tr><td colspan="7">尚未匯入訂單。</td></tr></tbody></table></div>
+ <div class="table-wrap"><table id="orders-table"><thead><tr><th>訂單編號</th><th>訂購人</th><th>商品／明細</th><th>商品規格</th><th>數量</th><th>金額</th><th>訂單日期</th><th>訂單頁</th></tr></thead><tbody id="orders-body"><tr><td colspan="8">尚未匯入訂單。</td></tr></tbody></table></div>
  <p class="hint">訂單資料只儲存在目前這台裝置、目前瀏覽器的本機儲存空間，不會自動同步到其他裝置或 GitHub。請妥善保管匯出的訂單檔，避免公開上傳含有客戶個資的資料。</p>
 </section>
 <section class="notice"><strong>安全與更新說明</strong><p>此頁的密碼檢查在瀏覽器前端執行，密碼可能被查看原始碼的人找到，僅適合低風險、非機密用途。此頁不會直接寫入 GitHub。商品修改會暫存在目前瀏覽器，不會自動下載；全部完成後請手動按「下載更新檔」一次下載 products.json，再上傳至 Repository 根目錄並覆蓋舊檔。</p></section>

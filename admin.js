@@ -319,7 +319,8 @@ const ORDER_KEY="xiangAnImportedOrdersV1";
 const orderFields=[
  {key:"orderNo",label:"訂單編號",aliases:["訂單編號","訂單號碼","訂單單號","訂單編號(系統)","order no","order number","訂單序號"]},
  {key:"buyer",label:"訂購人",aliases:["訂購人","買家姓名","收件人","取件人姓名","會員姓名","姓名","buyer","recipient"]},
- {key:"item",label:"商品／明細",aliases:["商品名稱","商品明細","商品品名","品名","訂購商品","商品","規格","item","product"]},
+ {key:"item",label:"商品／明細",aliases:["商品名稱","商品明細","商品品名","品名","訂購商品","商品","item","product"]},
+ {key:"spec",label:"商品規格",aliases:["商品規格","規格名稱","商品款式","商品選項","選項","規格","specification","variant"]},
  {key:"qty",label:"數量",aliases:["數量","訂購數量","商品數量","qty","quantity"]},
  {key:"amount",label:"訂單金額",aliases:["訂單金額","總金額","應付金額","實付金額","商品總額","金額","amount","total"]},
  {key:"date",label:"訂單日期",aliases:["訂單日期","成立時間","訂單成立時間","下單時間","建立日期","日期","order date","date"]}
@@ -329,7 +330,7 @@ function getOrders(){try{return JSON.parse(localStorage.getItem(ORDER_KEY)||"[]"
 function saveOrders(list){localStorage.setItem(ORDER_KEY,JSON.stringify(list))}
 function loadOrders(){renderOrders()}
 function orderPageUrl(o){return new URL("order-detail.html",location.href).href+"#"+encodeURIComponent(JSON.stringify(o))}
-function renderOrders(){let list=getOrders();$("order-count").textContent=`（${list.length} 筆）`;$("orders-body").innerHTML=list.length?list.slice().reverse().map(o=>`<tr><td>${esc(o.orderNo)}</td><td>${esc(o.buyer)}</td><td>${esc(o.item)}</td><td>${esc(o.qty)}</td><td>${esc(o.amount)}</td><td>${esc(o.date)}</td><td><a class="order-page-link" href="${esc(orderPageUrl(o))}" target="_blank" rel="noopener">開啟訂單頁 ↗</a></td></tr>`).join(""):'<tr><td colspan="7">尚未匯入訂單。</td></tr>'}
+function renderOrders(){let list=getOrders();$("order-count").textContent=`（${list.length} 筆）`;$("orders-body").innerHTML=list.length?list.slice().reverse().map(o=>`<tr><td>${esc(o.orderNo)}</td><td>${esc(o.buyer)}</td><td>${esc(o.item)}</td><td>${esc(o.spec||"")}</td><td>${esc(o.qty)}</td><td>${esc(o.amount)}</td><td>${esc(o.date)}</td><td><a class="order-page-link" href="${esc(orderPageUrl(o))}" target="_blank" rel="noopener">開啟訂單頁 ↗</a></td></tr>`).join(""):'<tr><td colspan="8">尚未匯入訂單。</td></tr>'}
 function norm(s){return String(s??"").toLowerCase().replace(/[\s　_()（）【】\[\]：:.-]/g,"")}
 function autoMap(headers){let out={};for(const f of orderFields){let found=headers.find(h=>f.aliases.some(a=>norm(h)===norm(a)))||headers.find(h=>f.aliases.some(a=>norm(h).includes(norm(a))||norm(a).includes(norm(h))));out[f.key]=found||""}return out}
 function showMapping(){let grid=$("mapping-grid");grid.innerHTML=orderFields.map(f=>`<label>${f.label}<select data-map="${f.key}"><option value="">（不匯入）</option>${orderHeaders.map(h=>`<option value="${esc(h)}" ${orderMapping[f.key]===h?"selected":""}>${esc(h)}</option>`).join("")}</select></label>`).join("");grid.querySelectorAll("select").forEach(sel=>sel.addEventListener("change",()=>{orderMapping[sel.dataset.map]=sel.value;renderPreview()}));$("mapping-area").hidden=false;renderPreview()}
@@ -337,23 +338,31 @@ function mappedRow(row){let o={};for(const f of orderFields)o[f.key]=orderMappin
 function renderPreview(){let rows=parsedOrderRows.slice(0,5).map(mappedRow);$("order-preview").querySelector("thead").innerHTML=`<tr>${orderFields.map(f=>`<th>${f.label}</th>`).join("")}</tr>`;$("order-preview").querySelector("tbody").innerHTML=rows.map(o=>`<tr>${orderFields.map(f=>`<td>${esc(o[f.key])}</td>`).join("")}</tr>`).join("");let noMap= !orderMapping.orderNo;$("confirm-import").disabled=noMap;$("order-import-status").textContent=noMap?"請指定訂單編號欄位，才能匯入並避免重複訂單。":`共讀取 ${parsedOrderRows.length} 筆資料，預覽前 5 筆。`}
 $("order-file").addEventListener("change",async e=>{let file=e.target.files[0];if(!file)return;try{if(!window.XLSX)throw Error("Excel/CSV 讀取元件載入失敗，請重新整理頁面後再試。");let buf=await file.arrayBuffer(),wb=XLSX.read(buf,{type:"array",cellDates:true}),sheet=wb.Sheets[wb.SheetNames[0]],matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});if(!matrix.length)throw Error("檔案內沒有可讀取的訂單資料。");let headerAt=0,bestScore=-1;for(let i=0;i<Math.min(matrix.length,12);i++){let cells=matrix[i].map(v=>String(v??"").trim()).filter(Boolean),score=orderFields.filter(f=>cells.some(h=>f.aliases.some(a=>norm(h)===norm(a)||norm(h).includes(norm(a))))).length;if(score>bestScore){bestScore=score;headerAt=i}}orderHeaders=matrix[headerAt].map(v=>String(v??"").trim());if(!orderHeaders.some(Boolean))throw Error("找不到欄位標題列，請確認匯出檔案。");parsedOrderRows=matrix.slice(headerAt+1).filter(r=>r.some(v=>String(v??"").trim())).map(r=>Object.fromEntries(orderHeaders.map((h,i)=>[h,r[i]??""]).filter(([h])=>h)));if(!parsedOrderRows.length)throw Error("標題列下方沒有訂單資料。");orderMapping=autoMap(orderHeaders);showMapping()}catch(err){$("order-import-status").textContent=err.message||"讀取失敗，請確認檔案格式。";$("mapping-area").hidden=false}e.target.value=""});
 $("confirm-import").addEventListener("click",()=>{
- let old=getOrders(),known=new Set(old.map(o=>String(o.orderNo))),groups=new Map(),skipped=0;
+ let old=getOrders(),groups=new Map(),skipped=0,added=0,updated=0;
  for(const row of parsedOrderRows){
   const o=mappedRow(row);if(!o.orderNo){skipped++;continue}
-  if(!groups.has(o.orderNo))groups.set(o.orderNo,{...o,qty:0,amount:0,itemParts:[]});
+  if(!groups.has(o.orderNo))groups.set(o.orderNo,{...o,qty:0,amount:0,itemParts:[],specParts:[]});
   const g=groups.get(o.orderNo);
   if(o.item&&!g.itemParts.includes(o.item))g.itemParts.push(o.item);
+  if(o.spec&&!g.specParts.includes(o.spec))g.specParts.push(o.spec);
   const q=Number(String(o.qty).replace(/[^0-9.-]/g,""));if(Number.isFinite(q))g.qty+=q;
   const amount=Number(String(o.amount).replace(/[^0-9.-]/g,""));if(Number.isFinite(amount))g.amount+=amount;
   if(!g.buyer&&o.buyer)g.buyer=o.buyer;if(!g.date&&o.date)g.date=o.date;
  }
- let added=0;
  for(const [orderNo,g] of groups){
-  if(known.has(String(orderNo))){skipped++;continue}
-  const {itemParts,...o}=g;o.item=itemParts.join("\\n");o.qty=String(g.qty||1);o.amount=String(g.amount||0);
-  old.push({...o,importedAt:new Date().toISOString()});known.add(String(orderNo));added++;
+  const {itemParts,specParts,...o}=g;
+  o.item=itemParts.join("\\n");o.spec=specParts.join("\\n");
+  o.qty=String(g.qty||1);o.amount=String(g.amount||0);
+  const idx=old.findIndex(x=>String(x.orderNo)===String(orderNo));
+  if(idx>=0){
+   // Re-import updates missing product specification on existing order without duplicating it.
+   old[idx]={...old[idx],...o,importedAt:old[idx].importedAt||new Date().toISOString()};
+   updated++;
+  }else{
+   old.push({...o,importedAt:new Date().toISOString()});added++;
+  }
  }
- saveOrders(old);renderOrders();$("order-import-status").textContent=`匯入完成：新增 ${added} 筆訂單，略過 ${skipped} 筆（包含已存在訂單或缺少訂單編號）。同一訂單編號的多項商品已合併至同一訂單頁。`;$("mapping-area").hidden=true;parsedOrderRows=[];orderHeaders=[];
+ saveOrders(old);renderOrders();$("order-import-status").textContent=`匯入完成：新增 ${added} 筆、更新 ${updated} 筆訂單，略過 ${skipped} 筆（缺少訂單編號）。同一訂單編號的多項商品與規格已合併至同一訂單頁。`;$("mapping-area").hidden=true;parsedOrderRows=[];orderHeaders=[];
 });
 $("cancel-import").onclick=()=>{$("mapping-area").hidden=true;parsedOrderRows=[];orderHeaders=[]};
 $("export-orders").onclick=()=>{let rows=getOrders(),cols=[...orderFields.map(f=>f.label),"訂單明細網頁連結"],csv=[cols,...rows.map(o=>[...orderFields.map(f=>o[f.key]??""),orderPageUrl(o)])].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\\r\\n"),blob=new Blob(["\\ufeff"+csv],{type:"text/csv;charset=utf-8;"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="xiang-an-orders-with-links.csv";a.click();URL.revokeObjectURL(a.href)};
